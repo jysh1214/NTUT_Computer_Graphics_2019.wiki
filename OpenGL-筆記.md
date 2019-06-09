@@ -187,7 +187,7 @@ glClear(GL_COLOR_BUFFER_BIT);
 Vertex Shader 和 Pixel Shader（Direct3D）在不同的文檔裡面有不同的叫法，Nvidia在自己的OpenGL擴展中把Vertex Shader叫做Vertex Program、把Pixel Shader叫做Texture Shader，3D labs在自己提出一份OpenGL 2.0的提議裡面把這兩者分別叫做`Vertex Shader`和`Fragment Shader`。拋開叫法的差異，實際上的功能都是差不多的。本教材即使用`Vertex Shader`和`Fragment Shader`。
 
 OpenGL本身是個狀態機，可藉由呼叫函式來控制各種狀態：
-![](https://github.com/jysh1214/NTUT_Computer_Graphics_2019/img/opengl_machine.png)
+![](https://github.com/jysh1214/NTUT_Computer_Graphics_2019/blob/master/img/opengl_machine.png)
 
 ### GLSL
 著色器是一種叫`GLSL`的類c語言寫成的。它包含一些針對向量與矩陣的操作。
@@ -538,7 +538,7 @@ glDeleteShader(fragmentShader);
 
 ### Linking Vertex Attributes
 我們必須在渲染前告訴 OpenGL 如何解釋頂點數據：
-![](https://github.com/jysh1214/NTUT_Computer_Graphics_2019/img/vertex_buffer_formatted.png)
+![](https://github.com/jysh1214/NTUT_Computer_Graphics_2019/blob/master/img/vertex_buffer_formatted.png)
 - 位置數據被儲存為32位元浮點數
 - 每個位置包含三個值
 - 三個值之間緊密排列(tightly packed)
