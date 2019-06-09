@@ -187,7 +187,7 @@ glClear(GL_COLOR_BUFFER_BIT);
 Vertex Shader 和 Pixel Shader（Direct3D）在不同的文檔裡面有不同的叫法，Nvidia在自己的OpenGL擴展中把Vertex Shader叫做Vertex Program、把Pixel Shader叫做Texture Shader，3D labs在自己提出一份OpenGL 2.0的提議裡面把這兩者分別叫做`Vertex Shader`和`Fragment Shader`。拋開叫法的差異，實際上的功能都是差不多的。本教材即使用`Vertex Shader`和`Fragment Shader`。
 
 OpenGL本身是個狀態機，可藉由呼叫函式來控制各種狀態：
-![](https://github.com/jysh1214/NTUT_Computer_Graphics_2019/blob/master/img/opengl_machine.png)
+![](https://github.com/jysh1214/NTUT_Computer_Graphics_2019/img/opengl_machine.png)
 
 ### GLSL
 著色器是一種叫`GLSL`的類c語言寫成的。它包含一些針對向量與矩陣的操作。
@@ -253,6 +253,10 @@ vec4 otherResult = vec4(result.xyz, 1.0);
 雖然著色器都是各自獨立的小程式，但都是著色器程序的一部份，所以著色器要有輸入輸出才能交流。
 `GLSL`定義了`in`和`out`關鍵字來實現。只要一個著色器的輸出和下一個著色器的輸入匹配，就會傳遞下去，但在頂點著色器和片段著色器中有一些不同。
 
+```
+著色器程序為所有著色器連結起來的程序，之後在 Hello Triangle章節有詳細說明。
+```
+
 - 頂點著色器：
 為了定義頂點數據如何管理，我們使用`location`指定輸入的數據，以增加運作效率。
 頂點著色器需要為它的輸入提供一個額外的`layout`標示，這樣才能把它連結到頂點數據。
@@ -292,7 +296,83 @@ void main()
     FragColor = vertexColor;
 }
 ```
+### Uniform
+uniform 是一種從 CPU 向 GPU 中著色器發送數據的方式，但 uniform 與頂點屬性有些不同：
+- uniform 是全域的(Global)，可以在任意階段拜訪
+- uniform 會一直保有它們的值，直到被更改
 
+片段著色器：
+```c++
+#version 330 core
+out vec4 FragColor;
+
+uniform vec4 ourColor; // 在 OpenGL 程式碼中宣告這個變量
+
+void main()
+{
+    FragColor = ourColor;
+}
+```
+因為 uniform 是全域的，所以可以在任何著色器中定義它，而無須通過頂點著色器傳遞給片段著色器。
+
+```
+如果你宣告了一個 uniform，卻沒有在 GLSL中使用它，可能會發生錯誤！
+```
+
+現在這個 uniform 值現在還是空的，沒有指定為任何數據。想要指定數值給它，就必須要透過著色器中 uniform 屬性的索引/位置值。當我們得到uniform 屬性的索引/位置值後，我們就可以更新他的值了。這次我們不給它單獨一個顏色，而是隨著時間改變：
+```c++
+float timeValue = glfwGetTime();
+float greenValue = (sin(timeValue) / 2.0f) + 0.5f;
+int vertexColorLocation = glGetUniformLocation(shaderProgram, "ourColor");
+glUseProgram(shaderProgram);
+glUniform4f(vertexColorLocation, 0.0f, greenValue, 0.0f, 1.0f);
+```
+首先我們通過`glfwGetTime()`獲取現在秒數`x`，然後使用`(sin(x)/2 + 0.5)`讓值介於(0.0, 1.0)，最後將結果存到`greenValue`裡面。
+
+接著，我們使用`glGetUniformLocation`來查詢`uniform ourColor`的位置值，如果`glGetUniformLocation`返回`-1`就代表沒找到。最後，可以通過`glUniform4f`更新`uniform ourColor`的值。
+
+注意，查詢`uniform`不要求你使用著色器程序，但更新一個`uniform`之前必須要調用`glUseProgram`，因為它是在激活程序中設置`uniform`的。
+
+因為 OpenGL 的核心是c，所以不支持多型，在函數參數不同時就要定義新函數， glUniform函數就是例子：
+
+| 後綴    | 意義 |
+| ------ | -------------------------- |
+| f      | 函數需要一個float作為它的參數         |
+| i      | 函數需要一個int作為它的參數           |
+| ui     | 函數需要一個unsigned int作為它的參數  |
+| 3f     | 函數需要三個float作為它的參數         |
+| fv     | 函數需要一個float向量作為它的參數      |
+
+現在可以利用`uniform`來渲染了，在每一次 render loop 中，更新它的值：
+```c++
+while(!glfwWindowShouldClose(window))
+{
+    // 輸入
+    processInput(window);
+
+    // 渲染
+    // 清除顏色緩衝
+    glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    // 激活著色程序
+    glUseProgram(shaderProgram);
+
+    // 更新 uniform 顏色
+    float timeValue = glfwGetTime();
+    float greenValue = sin(timeValue) / 2.0f + 0.5f;
+    int vertexColorLocation = glGetUniformLocation(shaderProgram, "ourColor");
+    glUniform4f(vertexColorLocation, 0.0f, greenValue, 0.0f, 1.0f);
+
+    // 繪製三角形
+    glBindVertexArray(VAO);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+
+    // 交換緩衝並檢查IO事件
+    glfwSwapBuffers(window);
+    glfwPollEvents();
+}
+```
 
 ## Hello Triangle
 ```
@@ -538,7 +618,7 @@ glDeleteShader(fragmentShader);
 
 ### Linking Vertex Attributes
 我們必須在渲染前告訴 OpenGL 如何解釋頂點數據：
-![](https://github.com/jysh1214/NTUT_Computer_Graphics_2019/blob/master/img/vertex_buffer_formatted.png)
+![](https://github.com/jysh1214/NTUT_Computer_Graphics_2019/img/vertex_buffer_formatted.png)
 - 位置數據被儲存為32位元浮點數
 - 每個位置包含三個值
 - 三個值之間緊密排列(tightly packed)
